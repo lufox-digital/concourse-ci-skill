@@ -105,7 +105,7 @@ The git resource drops every commit whose message contains `[ci skip]` or `[skip
 - **The filter reads only the first-parent chain.** A merge request merged with a merge commit puts only the merge commit on that chain. So the merge commit needs the marker; the marker in the feature commit alone does not stop the build. On GitLab, set it with the `merge_commit_message` field of `PUT /projects/:id/merge_requests/:iid/merge`.
 - **Pausing does not skip.** A paused pipeline or job picks up the newest version when someone unpauses it, so the build of the merge only runs later.
 - **GitLab skips its own pipeline for the same marker.** A push pipeline and a merge-request pipeline started through the API both end as `skipped`. A branch pipeline started with `POST /projects/:id/pipeline?ref=<branch>` runs, if the branch rules create jobs. A project that requires a passing pipeline refuses the merge on `skipped`: then leave the marker out of the feature commit and put it only into the merge commit.
-- **Check that nothing ran.** After the merge run `fly -t <target> check-resource -r <pipeline>/<resource>` for each git resource that tracks the branch, then `fly -t <target> resource-versions -r <pipeline>/<resource> -c 1`: the newest version is still the commit before the merge, and `fly builds` lists only `check` builds.
+- **Check that nothing ran.** After the merge run `fly -t <target> check-resource -r <pipeline>/<resource>` for each git resource that tracks the branch, then `fly -t <target> resource-versions -r <pipeline>/<resource> -c 1`: the newest version is still the commit before the merge, and `fly builds` lists no new job build.
 
 ### Get Parameters
 
