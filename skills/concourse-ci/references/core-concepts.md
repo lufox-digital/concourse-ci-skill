@@ -62,7 +62,10 @@ fly -t target set-pipeline --non-interactive -p pipeline-name -c pipeline.yml -l
 
 To see what `set-pipeline` would change without applying it, bound the call with
 `timeout`. fly prints the diff before the prompt, so the output holds the diff, and
-`timeout` ends the call before anything is applied (exit code 124 is expected).
+`timeout` ends the call before anything is applied. Exit code 124 only says that
+`timeout` stopped the call: check that the output ends with the
+`apply configuration? [yN]` prompt before you treat the diff as complete, and retry
+with a longer limit if it does not.
 A piped `echo n` does not work for this: the call hangs as it does with `echo y`.
 
 ```bash
