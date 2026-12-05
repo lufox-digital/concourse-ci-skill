@@ -52,7 +52,8 @@ fly -t target execute --include-ignored -c task.yml -i source=.
 ```
 
 **Scripted/agent usage:** `set-pipeline` prompts `apply configuration? [yN]` and piping
-`echo y |` or `echo n |` into it does NOT answer the prompt — the call hangs until killed.
+`echo y |` or `echo n |` into it does NOT reliably answer the prompt. With fly 8.3.1 in an
+agent shell, `echo n |` hung until killed. Use `--dry-run` for a preview.
 Pass `--non-interactive` to every `set-pipeline` that applies changes, and run
 `validate-pipeline` first:
 
