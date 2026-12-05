@@ -52,24 +52,24 @@ fly -t target execute --include-ignored -c task.yml -i source=.
 ```
 
 **Scripted/agent usage:** `set-pipeline` prompts `apply configuration? [yN]` and piping
-`echo y |` into it does NOT reliably answer the prompt — the call hangs until killed.
-Always pass `--non-interactive` in automation, and run `validate-pipeline` first:
+`echo y |` or `echo n |` into it does NOT answer the prompt — the call hangs until killed.
+Pass `--non-interactive` to every `set-pipeline` that applies changes, and run
+`validate-pipeline` first:
 
 ```bash
 fly -t target validate-pipeline -c pipeline.yml -l vars.yml
 fly -t target set-pipeline --non-interactive -p pipeline-name -c pipeline.yml -l vars.yml
 ```
 
-To see what `set-pipeline` would change without applying it, bound the call with
-`timeout`. fly prints the diff before the prompt, so the output holds the diff, and
-`timeout` ends the call before anything is applied. Exit code 124 only says that
-`timeout` stopped the call: check that the output ends with the
-`apply configuration? [yN]` prompt before you treat the diff as complete, and retry
-with a longer limit if it does not.
-A piped `echo n` does not work for this: the call hangs as it does with `echo y`.
+To see what `set-pipeline` would change without applying it, pass `--dry-run` (`-d`).
+fly prints the diff, then
+`Dry-run mode was set, exiting.`, and returns before the prompt. When the config
+matches the deployed pipeline, fly prints `no changes to apply` instead. Both lines
+mean the preview is complete (`fly/commands/internal/setpipelinehelpers/atc_config.go`
+in Concourse v8.3.1):
 
 ```bash
-timeout 60 fly -t target set-pipeline -p pipeline-name -c pipeline.yml -l vars.yml
+fly -t target set-pipeline --dry-run -p pipeline-name -c pipeline.yml -l vars.yml
 ```
 
 Verify the applied config afterwards with `fly -t target get-pipeline -p pipeline-name`
