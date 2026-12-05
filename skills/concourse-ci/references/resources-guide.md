@@ -103,9 +103,10 @@ resources:
 The git resource drops every commit whose message contains `[ci skip]` or `[skip ci]`, unless `disable_ci_skip: true` is set. The filter is in `assets/check_commits.sh` (`git rev-list ... --grep="\[ci\sskip\]" --grep="\[skip\sci\]" --invert-grep --first-parent`).
 
 - **The filter reads only the first-parent chain.** A merge request merged with a merge commit puts only the merge commit on that chain. So the merge commit needs the marker; the marker in the feature commit alone does not stop the build. On GitLab, set it with the `merge_commit_message` field of `PUT /projects/:id/merge_requests/:iid/merge`.
+- **A fast-forward merge has no merge commit.** The feature commits land on the first-parent chain themselves, so each of them needs the marker, and `merge_commit_message` has no effect. In a project that requires a passing pipeline this conflicts with the next point: GitLab skips the pipeline of a marked commit and refuses the merge.
 - **Pausing does not skip.** A paused pipeline or job picks up the newest version when someone unpauses it, so the build of the merge only runs later.
 - **GitLab skips its own pipeline for the same marker.** A push pipeline and a merge-request pipeline started through the API both end as `skipped`. A branch pipeline started with `POST /projects/:id/pipeline?ref=<branch>` runs, if the branch rules create jobs. A project that requires a passing pipeline refuses the merge on `skipped`: then leave the marker out of the feature commit and put it only into the merge commit.
-- **Check that nothing ran.** After the merge run `fly -t <target> check-resource -r <pipeline>/<resource>` for each git resource that tracks the branch, then `fly -t <target> resource-versions -r <pipeline>/<resource> -c 1`: the newest version is still the commit before the merge, and `fly builds` lists no new job build.
+- **Check that nothing ran.** Before the merge, note the newest version with `fly -t <target> resource-versions -r <pipeline>/<resource> -c 1`. After the merge run `fly -t <target> check-resource -r <pipeline>/<resource>` for each git resource that tracks the branch, then `resource-versions` again: the newest version is still the one you noted (with `paths` or `ignore_paths` that is not always the commit right before the merge), and `fly builds` lists no new job build.
 
 ### Get Parameters
 
