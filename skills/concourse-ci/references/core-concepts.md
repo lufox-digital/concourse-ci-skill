@@ -60,6 +60,15 @@ fly -t target validate-pipeline -c pipeline.yml -l vars.yml
 fly -t target set-pipeline --non-interactive -p pipeline-name -c pipeline.yml -l vars.yml
 ```
 
+To see what `set-pipeline` would change without applying it, bound the call with
+`timeout`. fly prints the diff before the prompt, so the output holds the diff, and
+`timeout` ends the call before anything is applied (exit code 124 is expected).
+A piped `echo n` does not work for this: the call hangs as it does with `echo y`.
+
+```bash
+timeout 60 fly -t target set-pipeline -p pipeline-name -c pipeline.yml -l vars.yml
+```
+
 Verify the applied config afterwards with `fly -t target get-pipeline -p pipeline-name`
 (pipe through `yq` to assert the changed key) — "configuration updated" alone does not
 show what was applied. Token/team note: fly tokens are user-scoped; a logged-in target
