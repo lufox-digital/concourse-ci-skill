@@ -52,12 +52,25 @@ fly -t target execute --include-ignored -c task.yml -i source=.
 ```
 
 **Scripted/agent usage:** `set-pipeline` prompts `apply configuration? [yN]` and piping
-`echo y |` into it does NOT reliably answer the prompt — the call hangs until killed.
-Always pass `--non-interactive` in automation, and run `validate-pipeline` first:
+`echo y |` or `echo n |` into it does NOT reliably answer the prompt. With fly 8.3.1 in an
+agent shell, `echo n |` hung until killed. Use `--dry-run` for a preview.
+Pass `--non-interactive` to every `set-pipeline` that applies changes, and run
+`validate-pipeline` first:
 
 ```bash
 fly -t target validate-pipeline -c pipeline.yml -l vars.yml
 fly -t target set-pipeline --non-interactive -p pipeline-name -c pipeline.yml -l vars.yml
+```
+
+To see what `set-pipeline` would change without applying it, pass `--dry-run` (`-d`).
+fly prints the diff, then
+`Dry-run mode was set, exiting.`, and returns before the prompt. When the config
+matches the deployed pipeline, fly prints `no changes to apply` instead. Both lines
+mean the preview is complete (`fly/commands/internal/setpipelinehelpers/atc_config.go`
+in Concourse v8.3.1):
+
+```bash
+fly -t target set-pipeline --dry-run -p pipeline-name -c pipeline.yml -l vars.yml
 ```
 
 Verify the applied config afterwards with `fly -t target get-pipeline -p pipeline-name`
