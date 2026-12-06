@@ -6,7 +6,7 @@ description: "Use when working with ANY Concourse CI task: writing pipelines, co
 license: "(MIT AND CC-BY-SA-4.0)"
 compatibility: "Requires fly CLI, yq."
 metadata:
-  version: "1.11.8"
+  version: "1.11.9"
   repository: "https://github.com/lufox-digital/concourse-ci-skill"
   author: "Lufox Digital GmbH"
 allowed-tools:
