@@ -1,6 +1,6 @@
 {
   "name": "concourse-ci",
-  "version": "1.11.8",
+  "version": "1.11.9",
   "description": "Expert guidance for Concourse CI pipeline development, optimization, and troubleshooting",
   "author": {
     "name": "Lufox Digital GmbH",
