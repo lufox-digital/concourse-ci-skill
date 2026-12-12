@@ -60,4 +60,4 @@ Ready-to-use pipeline YAML files demonstrating common patterns: basic CI/CD, mod
 
 ## Decision records
 
-- [Selecting evidence from failed Concourse builds](decisions/concourse-failure-evidence.md) (proposed)
+- [Selecting evidence from failed Concourse builds](decisions/concourse-failure-evidence.md) (accepted)
