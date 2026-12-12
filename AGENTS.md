@@ -3,6 +3,10 @@
 
 # Concourse CI Skill — Agent Index
 
+**ADRs:** yes — [docs/decisions/](docs/decisions/)
+
+[Selecting evidence from failed Concourse builds](docs/decisions/concourse-failure-evidence.md)
+
 ## Repo Structure
 
 ```
