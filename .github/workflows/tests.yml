@@ -4,8 +4,7 @@ name: Skill Tests
 
 # Runs every tests/**/*.sh through the skill-repo-skill tests reusable: the
 # behaviour tests for the shipped pipeline validator
-# (skills/concourse-ci/scripts/validate-pipeline.sh) and for the version check
-# the pre-push hook runs (Build/Scripts/check-plugin-version.sh). The tests need
+# (skills/concourse-ci/scripts/validate-pipeline.sh). The tests need
 # bash, yq v4, GNU grep and python3, all preinstalled on ubuntu-latest.
 # require_tests makes the job fail if the suite ever matches no test file
 # while the skill ships scripts.
