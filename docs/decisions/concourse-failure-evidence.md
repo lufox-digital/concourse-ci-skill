@@ -5,6 +5,8 @@
 
 **Status:** Accepted · 2026-12-02
 
+**Touches:** `skills/concourse-ci/references/best-practices.md`
+
 ## Decision
 
 Keep the existing `fly watch` troubleshooting path. Defer a default native log
