@@ -14,7 +14,7 @@ This document states what users of the Concourse CI skill can and cannot expect 
 | Example pipelines | `skills/concourse-ci/examples/*.yml` | No. Starting points users copy into their own projects. |
 | Checkpoints | `skills/concourse-ci/checkpoints.yaml` | Only when an assessment tool runs its `pattern` commands against a user's project. |
 | Pipeline validator | `skills/concourse-ci/scripts/validate-pipeline.sh` | Yes, on the user's machine, with the user's privileges. |
-| Development scripts | `Build/`, `scripts/`, `tests/` | Yes, for maintainers only. The npm package does not contain them (`files` in `package.json`); Composer and git installs contain the whole repository. |
+| Development scripts | `scripts/`, `tests/` | Yes, for maintainers only. The npm package does not contain them (`files` in `package.json`); Composer and git installs contain the whole repository. |
 
 ## Actors and data flow
 
