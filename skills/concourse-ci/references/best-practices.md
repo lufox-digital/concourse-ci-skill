@@ -746,11 +746,12 @@ still have fetched an older version, for example through `passed:` or a pinned
 resource.
 
 ```bash
+# pick ONE of the two ID= lines; the second overwrites the first
 # newest build of the job: the global build id, not the per-job build name
 # (an instanced pipeline takes -j <pipeline>/<key>:<value>/<job>)
 ID=$(fly -t <target> builds -j <pipeline>/<job> -c 1 --json | jq -r '.[0].id')
 
-# newest build that succeeded, when the newest one failed or is still running
+# or: newest build that succeeded, when the newest one failed or is still running
 ID=$(fly -t <target> builds -j <pipeline>/<job> -c 20 --json \
   | jq -r '[.[] | select(.status == "succeeded")][0].id')
 
