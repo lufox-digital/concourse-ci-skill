@@ -766,9 +766,10 @@ the commit the build checked out. A job usually has several inputs: read the
 version of the input that the deploy step uses (the value side of the task's
 `input_mapping`, or the input name in its `file:`), not the first `ref` in the
 list. An image input carries a `digest` instead of a `ref`. The build proves
-what this job deployed; whether production still runs it depends on later builds of this job
-and of any other job that deploys to the same target, so list those too
-(*Does a push to branch X trigger a deployment?* above finds them). The usage
+what this job deployed. Whether production still runs it depends on later
+builds of this job and of any other job that deploys to the same target, so
+list those too (*Does a push to branch X trigger a deployment?* above finds
+them). The usage
 of `fly curl` is `fly curl [curl-OPTIONS] PATH [curl flags...]`; flags meant
 for curl go after a `--`.
 
