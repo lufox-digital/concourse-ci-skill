@@ -738,6 +738,60 @@ check the listed jobs by hand. Triggers across
 pipelines (one pipeline's `put` feeding another's `get`) are outside the
 sketch.
 
+### Which commit did a build deploy?
+
+Proof that a deploy job ran commit X comes from the build's recorded inputs.
+Build timing alone is not that proof: a build that started after the merge can
+still have fetched an older version, for example through `passed:` or a pinned
+resource.
+
+```bash
+# pick ONE of the two ID= lines; the second overwrites the first
+# newest build of the job: the global build id, not the per-job build name
+# (an instanced pipeline takes -j <pipeline>/<key>:<value>/<job>)
+ID=$(fly -t <target> builds -j <pipeline>/<job> -c 1 --json | jq -r '.[0].id')
+
+# or: newest build that succeeded, when the newest one failed or is still running
+ID=$(fly -t <target> builds -j <pipeline>/<job> -c 20 --json \
+  | jq -r '[.[] | select(.status == "succeeded")][0].id')
+
+# empty: fly failed (login, target, name); null: no such build, raise -c
+if [ -n "$ID" ] && [ "$ID" != null ]; then
+  # every input and output of that build with its version
+  fly -t <target> curl /api/v1/builds/$ID/resources \
+    | jq -c '(.inputs[] | {input: .name, version}), (.outputs[] | {output: .name, version})'
+else
+  echo "no build id: $ID" >&2
+fi
+```
+
+For a `git` resource the version is `{"ref": "<full commit sha>"}`, which is
+the commit the build checked out. An image input carries a `digest` instead of
+a `ref`. An input whose version the same build also puts is listed under
+`.outputs` only, not under `.inputs`.
+
+A job usually has several inputs. Read the version of the input that the
+deploy step deploys: read the task's configuration and command, and follow
+`input_mapping` to the job's input name. The input that only carries the task
+file (`file:`) is usually not the one deployed.
+
+The recorded version proves what the build had, not that the deploy step
+completed. Check that the build succeeded and that the deploy step does not sit
+inside `try:`, which lets the build succeed when the step fails. Whether
+production still runs that version depends on the other builds of this job and
+of every other job that deploys to the same target: builds that started later,
+and older builds that ran at the same time when the job is not `serial`. List
+those too (*Does a push to branch X trigger a deployment?* above finds the
+jobs).
+
+The usage of `fly curl` is `fly curl [curl-OPTIONS] PATH [curl flags...]`;
+flags meant for curl go after a `--`.
+
+In the log of an image build, a line such as
+`FROM registry.example/x:86@sha256:...` shows the digest that BuildKit resolved
+for the tag. It does not mean that the Dockerfile pins a digest. Read the
+Dockerfile to see what it pins.
+
 ### Hijack into Containers
 
 ```bash
