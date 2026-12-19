@@ -738,6 +738,45 @@ check the listed jobs by hand. Triggers across
 pipelines (one pipeline's `put` feeding another's `get`) are outside the
 sketch.
 
+### Which commit did a build deploy?
+
+Proof that a deploy job ran commit X comes from the build's recorded inputs.
+Build timing alone is not that proof: a build that started after the merge can
+still have fetched an older version, for example through `passed:` or a pinned
+resource.
+
+```bash
+# newest build of the job: the global build id, not the per-job build name
+# (an instanced pipeline takes -j <pipeline>/<key>:<value>/<job>)
+ID=$(fly -t <target> builds -j <pipeline>/<job> -c 1 --json | jq -r '.[0].id')
+
+# newest build that succeeded, when the newest one failed or is still running
+ID=$(fly -t <target> builds -j <pipeline>/<job> -c 20 --json \
+  | jq -r '[.[] | select(.status == "succeeded")][0].id')
+
+# empty: fly failed (login, target, name); null: no such build, raise -c
+[ -n "$ID" ] && [ "$ID" != null ] || { echo "no build id: $ID" >&2; exit 1; }
+
+# every input of that build with the version it fetched
+fly -t <target> curl /api/v1/builds/$ID/resources | jq -c '.inputs[] | {name, version}'
+```
+
+For a `git` resource the version is `{"ref": "<full commit sha>"}`, which is
+the commit the build checked out. A job usually has several inputs: read the
+version of the input that the deploy step uses (the value side of the task's
+`input_mapping`, or the input name in its `file:`), not the first `ref` in the
+list. An image input carries a `digest` instead of a `ref`. The build proves
+what this job deployed; whether production still runs it depends on later builds of this job
+and of any other job that deploys to the same target, so list those too
+(*Does a push to branch X trigger a deployment?* above finds them). The usage
+of `fly curl` is `fly curl [curl-OPTIONS] PATH [curl flags...]`; flags meant
+for curl go after a `--`.
+
+In the log of an image build, a line such as
+`FROM registry.example/x:86@sha256:...` shows the digest that BuildKit resolved
+for the tag. It does not mean that the Dockerfile pins a digest. Read the
+Dockerfile to see what it pins.
+
 ### Hijack into Containers
 
 ```bash
