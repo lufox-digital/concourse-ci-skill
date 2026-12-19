@@ -755,23 +755,36 @@ ID=$(fly -t <target> builds -j <pipeline>/<job> -c 20 --json \
   | jq -r '[.[] | select(.status == "succeeded")][0].id')
 
 # empty: fly failed (login, target, name); null: no such build, raise -c
-[ -n "$ID" ] && [ "$ID" != null ] || { echo "no build id: $ID" >&2; exit 1; }
-
-# every input of that build with the version it fetched
-fly -t <target> curl /api/v1/builds/$ID/resources | jq -c '.inputs[] | {name, version}'
+if [ -n "$ID" ] && [ "$ID" != null ]; then
+  # every input and output of that build with its version
+  fly -t <target> curl /api/v1/builds/$ID/resources \
+    | jq -c '(.inputs[] | {input: .name, version}), (.outputs[] | {output: .name, version})'
+else
+  echo "no build id: $ID" >&2
+fi
 ```
 
 For a `git` resource the version is `{"ref": "<full commit sha>"}`, which is
-the commit the build checked out. A job usually has several inputs: read the
-version of the input that the deploy step uses (the value side of the task's
-`input_mapping`, or the input name in its `file:`), not the first `ref` in the
-list. An image input carries a `digest` instead of a `ref`. The build proves
-what this job deployed. Whether production still runs it depends on later
-builds of this job and of any other job that deploys to the same target, so
-list those too (*Does a push to branch X trigger a deployment?* above finds
-them). The usage
-of `fly curl` is `fly curl [curl-OPTIONS] PATH [curl flags...]`; flags meant
-for curl go after a `--`.
+the commit the build checked out. An image input carries a `digest` instead of
+a `ref`. An input whose version the same build also puts is listed under
+`.outputs` only, not under `.inputs`.
+
+A job usually has several inputs. Read the version of the input that the
+deploy step deploys: read the task's configuration and command, and follow
+`input_mapping` to the job's input name. The input that only carries the task
+file (`file:`) is usually not the one deployed.
+
+The recorded version proves what the build had, not that the deploy step
+completed. Check that the build succeeded and that the deploy step does not sit
+inside `try:`, which lets the build succeed when the step fails. Whether
+production still runs that version depends on the other builds of this job and
+of every other job that deploys to the same target: builds that started later,
+and older builds that ran at the same time when the job is not `serial`. List
+those too (*Does a push to branch X trigger a deployment?* above finds the
+jobs).
+
+The usage of `fly curl` is `fly curl [curl-OPTIONS] PATH [curl flags...]`;
+flags meant for curl go after a `--`.
 
 In the log of an image build, a line such as
 `FROM registry.example/x:86@sha256:...` shows the digest that BuildKit resolved
