@@ -27,7 +27,7 @@ mechanical:
 
   - id: CC-03
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^jobs:' | xargs grep -q 'plan:'"
+    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^jobs:' | xargs -r grep -L 'plan:' | grep -q ."
     severity: error
     desc: "Jobs must have a plan (step sequence)"
 
@@ -103,7 +103,7 @@ mechanical:
   # === CLEAN_TAGS FOR GIT RESOURCES ===
   - id: CC-14
     type: command
-    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -l 'tag_regex:' 2>/dev/null | xargs grep -L 'clean_tags: true' | head -1 | grep -q . 2>/dev/null"
+    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -l 'tag_regex:' 2>/dev/null | xargs -r grep -L 'clean_tags: true' | head -1 | grep -q . 2>/dev/null"
     severity: warning
     desc: "Git resources with tag_regex should enable clean_tags: true"
 
