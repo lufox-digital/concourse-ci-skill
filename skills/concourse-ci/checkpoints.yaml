@@ -10,50 +10,51 @@ preconditions:
   - type: command
     pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | grep -q ."
 
+# "xargs grep -lE '^ *jobs:'" selects the pipelines: task files in ci/ match the find as well.
 mechanical:
   # === PIPELINE STRUCTURE ===
   - id: CC-01
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'jobs:'"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -qE '^ *jobs:'"
     severity: error
     desc: "Pipeline YAML must define at least one job"
 
   - id: CC-02
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'resources:'"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -q 'resources:'"
     severity: warning
     desc: "Pipeline YAML should define resources"
 
   - id: CC-03
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'plan:'"
+    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs -r grep -L 'plan:' | grep -q ."
     severity: error
     desc: "Jobs must have a plan (step sequence)"
 
   # === MODERN PATTERNS ===
   - id: CC-04
     type: command
-    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -q 'type: docker-image' 2>/dev/null || true"
+    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -q 'type: docker-image'"
     severity: warning
     desc: "Should use registry-image instead of deprecated docker-image resource type"
 
   - id: CC-05
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'icon:'"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -q 'icon:'"
     severity: info
     desc: "Resources should have icon property for visual clarity"
 
   # === ERROR HANDLING ===
   - id: CC-06
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'on_failure:'"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -q 'on_failure:'"
     severity: warning
     desc: "Jobs should define on_failure hooks for error notification"
 
   # === BUILD LOG RETENTION ===
   - id: CC-07
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'build_log_retention:'"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -q 'build_log_retention:'"
     severity: info
     desc: "Jobs should configure build_log_retention to manage storage"
 
@@ -67,21 +68,21 @@ mechanical:
   # === ENSURE HOOKS ===
   - id: CC-09
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'ensure:' 2>/dev/null || true"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -q 'ensure:'"
     severity: info
     desc: "Jobs should use ensure blocks for cleanup tasks"
 
   # === SERIAL GROUPS ===
   - id: CC-10
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -qE 'serial:|serial_groups:' 2>/dev/null || true"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -qE 'serial:|serial_groups:'"
     severity: info
     desc: "Jobs that should not run concurrently should use serial or serial_groups"
 
   # === GROUPS DEFINED ===
   - id: CC-11
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'groups:' 2>/dev/null || true"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -qE '^ *groups:'"
     severity: info
     desc: "Pipeline should define groups for UI organization"
 
@@ -95,28 +96,28 @@ mechanical:
   # === ON_ERROR HOOK ===
   - id: CC-13
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -q 'on_error:' 2>/dev/null || true"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -q 'on_error:'"
     severity: info
     desc: "Jobs should handle on_error (container crash) separately from on_failure (exit code 1)"
 
   # === CLEAN_TAGS FOR GIT RESOURCES ===
   - id: CC-14
     type: command
-    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -l 'tag_regex:' 2>/dev/null | xargs grep -L 'clean_tags: true' | head -1 | grep -q . 2>/dev/null"
+    pattern: "! find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -l 'tag_regex:' 2>/dev/null | xargs -r grep -L 'clean_tags: true' | head -1 | grep -q . 2>/dev/null"
     severity: warning
     desc: "Git resources with tag_regex should enable clean_tags: true"
 
   # === PARAMETERIZED CREDENTIALS ===
   - id: CC-15
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -qE '\\(\\(' 2>/dev/null || true"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -qE '\\(\\('"
     severity: warning
     desc: "Pipeline should use parameterized credentials ((var)) instead of hardcoded values"
 
   # === PARALLEL EXECUTION ===
   - id: CC-16
     type: command
-    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | head -1 | xargs grep -qE 'in_parallel:|across:' 2>/dev/null || true"
+    pattern: "find . -name '*.yml' -path '*/ci/*' -o -name 'pipeline*.yml' -o -name '*-pipeline.yml' | xargs grep -lE '^ *jobs:' | xargs grep -qE 'in_parallel:|across:'"
     severity: info
     desc: "Pipeline should use in_parallel or across for concurrent execution"
 
