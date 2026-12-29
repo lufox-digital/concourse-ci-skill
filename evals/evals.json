@@ -389,6 +389,34 @@
     ]
   },
   {
+    "name": "two-pipelines-one-host-lock",
+    "prompt": "Two projects have their own Concourse pipelines and deploy to the same Docker host. When both deploy at once, docker compose up in one of them fails because its image is gone. Both already use serial_groups. How do I fix this?",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "flock",
+        "description": "Uses a lock on the host that both pipelines share"
+      },
+      {
+        "type": "content_contains",
+        "value": "prune",
+        "description": "Names the cleanup step of the other deploy as the cause of the missing image"
+      },
+      {
+        "type": "content_contains",
+        "value": "same pipeline",
+        "description": "Says that serial_groups only affects jobs in the same pipeline"
+      }
+    ],
+    "samples": {
+      "passing": "serial_groups only affects jobs in the same pipeline, so your two pipelines still deploy at the same time. The docker system prune --all at the end of one deploy removes the image that the other one just pulled, because no container uses it yet. Put login, pull, down, up, logout and prune into one script on the host and run it as: flock -E 75 -w 900 /srv/deploy.lock bash /srv/my-project/deploy-on-host.sh production. Both pipelines need the same lock file.",
+      "failing": [
+        "Give the deploy jobs in both pipelines the same serial_groups value, for example serial_groups: [deploy-host]. Concourse then runs them one after the other.",
+        "The image is missing because the registry login expired. Add a docker login step before docker compose up and retry the job."
+      ]
+    }
+  },
+  {
     "name": "load-var-dynamic-config",
     "prompt": "I need to read a version number from a file in my Concourse pipeline and use it in subsequent steps",
     "assertions": [
