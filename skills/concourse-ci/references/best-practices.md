@@ -784,6 +784,31 @@ and older builds that ran at the same time when the job is not `serial`. List
 those too (*Does a push to branch X trigger a deployment?* above finds the
 jobs).
 
+With the `ref`, check whether the deployed state holds a certain change. Take a line
+that the file holds only since the change, and search it in the file at that commit:
+
+```bash
+git fetch origin
+git show <commit of the change>^:<file> | grep -cF -- '<the line>'   # must print 0
+git show <deployed ref>:<file> | grep -nF -- '<the line>'
+# a match: the change is there; no match: it is not, or a later commit edited the line
+```
+
+If the first command prints another number, the line proves nothing. Take another
+one: in a lock file the commit hash of the package, not its version. For a change that
+only removes a line, search the removed line: no match shows that the change is there.
+
+On no match, `git log --oneline <deployed ref> -- <file>` shows the commits that
+changed the file, a later edit or a revert included.
+`git merge-base --is-ancestor <commit> <deployed ref>` is no substitute. It answers
+"contained" for a change that was reverted later, and "not contained" after a squash,
+a cherry-pick or a rebase, because the change then has another commit hash.
+
+The title of a merge commit does not answer the question either. It names the branch
+that was merged and not the changes that came with it. An agent read
+"Merge branch 'renovate/…' into 'preview'" as the merge of `main` and reported a change
+as deployed that was not there.
+
 The usage of `fly curl` is `fly curl [curl-OPTIONS] PATH [curl flags...]`;
 flags meant for curl go after a `--`.
 
