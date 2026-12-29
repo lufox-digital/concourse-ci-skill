@@ -785,18 +785,28 @@ those too (*Does a push to branch X trigger a deployment?* above finds the
 jobs).
 
 With the `ref`, check whether the deployed state holds a certain change. Take a line
-that the file holds only since the change, and search it in the file at that commit:
+that the file holds only since the change, copy it with its indentation, and search it
+in the file at that commit:
 
 ```bash
 git fetch origin
-git show <commit of the change>^:<file> | grep -cF -- '<the line>'   # must print 0
-git show <deployed ref>:<file> | grep -nF -- '<the line>'
-# a match: the change is there; no match: it is not, or a later commit edited the line
+git show '<commit of the change>^:<file>' | grep -cxF -- '<the line>'   # must print 0
+git show '<deployed ref>:<file>' | grep -nxF -- '<the line>'
 ```
 
-If the first command prints another number, the line proves nothing. Take another
-one: in a lock file the commit hash of the package, not its version. For a change that
-only removes a line, search the removed line: no match shows that the change is there.
+- **A line that starts with `fatal:`:** Git did not read the file, so neither command
+  says anything. Check the ref and the path first.
+- **The first command prints another number than 0:** the line proves nothing. Take
+  another one: in a lock file the commit hash of the package, not its version.
+- **The second command prints a match:** this line is there. For a change with several
+  parts, check one line of each part, because a later commit can revert one of them.
+- **No match:** the change is not there, or a later commit edited the line.
+
+For a change that only removes a line, no match is not enough, because a state from
+before the line existed has none either.
+`git log -p -S '<the line>' <deployed ref> -- <file>` shows the commits that added or removed
+this text, also inside a longer line. The newest one that touches exactly this line has
+to be the removal.
 
 On no match, `git log --oneline <deployed ref> -- <file>` shows the commits that
 changed the file, a later edit or a revert included.
