@@ -292,6 +292,48 @@ automatic rollback. Treat "do these jobs touch the same host, credential
 session, or database?" as a design question for every `deploy-*` job pair,
 not just a performance knob.
 
+**Two pipelines that deploy to one host:** `serial_groups`
+[only affects jobs in the same pipeline](https://concourse-ci.org/docs/jobs/), so
+two projects with their own pipelines still deploy to a shared host at the same
+time. The cleanup step then breaks the neighbour: `docker system prune --all`
+removes every image that no container uses, and between `docker compose pull`
+and `docker compose up` that includes the image the other deploy just pulled.
+Its `up` has to pull again. If both deploys use the same deploy user and the
+first one has already run `docker logout`, that pull fails with an access error,
+for example `denied: access forbidden`, while the stack is down. Put login, pull,
+down, up, logout and prune into one script on the host and run it under a lock
+that both pipelines share:
+
+```bash
+# Once per host, as root:
+touch /srv/deploy.lock
+
+# In the deploy task of each pipeline, with the path of its own project:
+ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+  "flock -E 75 -w 900 /srv/deploy.lock bash /srv/my-project/deploy-on-host.sh production"
+```
+
+- `flock` waits up to 15 minutes. Then it exits 75 without starting the script,
+  so the running stack stays up. Without `-E 75` the code is 1, which a failed
+  script can return too.
+- Start the script with `set -euo pipefail`. Otherwise a failed step in the
+  middle can still end with exit code 0.
+- Give each project its own script path, and replace the script with `mv`. Bash
+  reads a script while it runs, so an overwritten file changes a running deploy.
+- Do not put the lock file into `/tmp` or `/var/lock`. `/tmp`, and on Debian also
+  `/var/lock`, is sticky, so `fs.protected_regular` denies a second deploy user
+  the file that the first one created, whatever its mode is. In `/srv` the
+  default mode 0644 is enough for every user.
+- A lock around only some of the `ssh` calls leaves the race open. Every job that
+  changes the host needs the same lock file, scheduled container updates included.
+- After an aborted job or a dropped connection, check the host before you trigger
+  the job again. A waiting `flock` can still start the script later, and a
+  running script can stop at its next output, between `down` and `up`.
+
+`docker system prune` without `--all` keeps every tagged image, so it spares a tag
+that was just pulled. With the classic image store it also removes an image that
+was pulled by digest only.
+
 **Operating an existing pipeline by hand:** prefer the blocking trigger form
 over trigger-then-watch when firing related jobs yourself:
 
@@ -303,7 +345,7 @@ fly -t target trigger-job -j pipeline/deploy-production -w
 `-w` blocks until the job finishes, so a second `trigger-job` (in a script, or
 an agent's next tool call) cannot fire while the first is still running — a
 useful safety net even when the pipeline already has `serial_groups` set, and
-the only one available if it doesn't.
+it also works when the pipeline has none.
 
 ---
 
