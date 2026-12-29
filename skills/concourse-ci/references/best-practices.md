@@ -588,9 +588,22 @@ HOME="$WORK" fly -t "$TEAM" pipelines   # read-only proof
 ### Reaching another team without a second interactive login
 
 An interactive login per team is awkward for an agent and worse when several teams
-are involved. A token for a **main-team** account authorizes the
-other teams' API paths too, so an existing target is usually enough. Point `fly`
-at a throwaway config instead of editing the user's `~/.flyrc`:
+are involved. An account with the role `owner` on the **main** team
+(`main/owner` in the output of `fly userinfo`) may use the API paths of the
+other teams too, so an existing target of this account is usually enough. Pass the
+other team with `--team`. The token stays in `~/.flyrc`:
+
+```bash
+fly -t <existing-target> userinfo                                    # lists the teams of the account
+fly -t <existing-target> builds --team <team> -c 10                  # read-only probe first
+fly -t <existing-target> watch --team <team> -j <pipeline>/<job> -b <build>
+```
+
+In fly 8.3.4, the commands on pipelines, jobs, resources and builds take the
+option, among them `jobs`, `resources`, `hijack`, `trigger-job`,
+`check-resource` and `set-pipeline`. A few do not, for example `rerun-build`,
+`pin-resource` and `schedule-job` (`fly <command> --help` shows it). For these,
+point `fly` at a throwaway config instead of editing the user's `~/.flyrc`:
 
 ```bash
 TOKEN=$(awk -v t="  <existing-target>:" '$0==t{i=1;next} i&&/^  [a-z]/{i=0}
