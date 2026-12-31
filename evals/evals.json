@@ -463,5 +463,39 @@
         "description": "Lists jobs in groups"
       }
     ]
+  },
+  {
+    "name": "who-uses-a-credential",
+    "prompt": "We want to remove the variable ((gitlab.DEPLOY_KEY)) from Vault. How do I find out which Concourse pipelines of all teams still use it?",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "pipelines --all",
+        "description": "Lists the pipelines of all teams"
+      },
+      {
+        "type": "content_contains",
+        "value": "get-pipeline",
+        "description": "Reads the live configuration of each pipeline"
+      },
+      {
+        "type": "content_contains",
+        "value": "NOT READ",
+        "description": "Says that a pipeline which could not be read makes the result incomplete"
+      },
+      {
+        "type": "content_contains",
+        "value": "private_key",
+        "description": "Proves the search with a word that must occur"
+      }
+    ],
+    "samples": {
+      "passing": "List the pipelines of all teams with fly pipelines --all --json and read each one with fly get-pipeline --team TEAM -p PIPELINE --json. Search the output for gitlab.DEPLOY_KEY and print only the names of the resources and jobs. \"No use\" counts only when no line says NOT READ and a search for private_key gives hits.",
+      "failing": [
+        "Search the Git repositories of the teams for DEPLOY_KEY. When no pipeline.yml names it, delete it from Vault.",
+        "Run fly pipelines --all, read each one with fly get-pipeline and search for DEPLOY_KEY. A search for private_key gives hits, so the search works. Delete the key when nothing matches.",
+        "Run fly pipelines --all, read each one with fly get-pipeline and search for DEPLOY_KEY. When no line says NOT READ and nothing matches, delete the key."
+      ]
+    }
   }
 ]
