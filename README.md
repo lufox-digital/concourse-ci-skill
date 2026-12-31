@@ -178,6 +178,7 @@ resources:
 The shell scripts have behaviour tests in `tests/`:
 
 - `tests/validate-pipeline.sh` runs `skills/concourse-ci/scripts/validate-pipeline.sh` against pipeline fixtures: usage and missing-file errors, valid and invalid YAML (also after a long valid document), missing jobs and resources, literal versus `((var))` credentials, `tag_regex` findings, resource names with quotes or backslash sequences, jobs without a triggering `get`, the exit when `yq` is missing, the `python3` syntax check with a quote in the path, every example pipeline under `skills/concourse-ci/examples/`, and the `fly` branch through a stub. It needs `yq` v4 and GNU grep; a locally installed `fly` is never called.
+- `tests/pipeline-search-example.sh` runs the example of `references/best-practices.md`, section "Which pipelines use a variable, a key or a repository?", against a stub of `fly`: a hit in each part of a pipeline, no hit, a pipeline that cannot be read, and instance variables with quotes and backslashes. It needs `jq`.
 
 Run them locally from the repository root:
 

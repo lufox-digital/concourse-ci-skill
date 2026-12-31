@@ -671,6 +671,42 @@ Run the read-only probe before relying on the target: a non-main token is simply
 refused, and finding that out from `pipelines` is cheaper than from a
 half-applied `set-pipeline`.
 
+### Which pipelines use a variable, a key or a repository?
+
+Before you change or remove a credential, search the live configuration of all
+pipelines. A repository shows only what somebody committed. A target of an account
+with the role `owner` on the main team reads every team (*Reaching another team
+without a second interactive login*). The script needs bash and only reads:
+
+```bash
+TARGET=<target> WORD=<part of the name>      # upper and lower case are equal
+fly -t "$TARGET" pipelines --all --json |
+  jq -r '.[] | [.team_name, .name, (.instance_vars // {} | to_entries
+         | map("\(.key):\(.value | tojson)") | join(","))] | join("\t")' |
+while IFS=$'\t' read -r team name vars; do
+  ref=$name${vars:+/$vars}
+  if config=$(fly -t "$TARGET" get-pipeline --team "$team" -p "$ref" --json </dev/null 2>/dev/null) &&
+     [ -n "$config" ]; then
+    hits=$(jq -r --arg w "$WORD" 'def has_word: tostring | ascii_downcase | contains($w | ascii_downcase);
+      [(.resources[]? | select(has_word) | .name), (.jobs[]? | select(has_word) | "job " + .name),
+       (.resource_types[]? | select(has_word) | "resource type " + .name),
+       (.var_sources[]? | select(has_word) | "var source " + .name)] | join(", ")' <<<"$config")
+    echo "read $team/$ref: ${hits:-no use}"
+  else
+    echo "NOT READ $team/$ref"
+  fi
+done
+```
+
+- `get-pipeline` prints a variable as its reference, `((servers.SSH_KEY))`. A secret
+  that somebody wrote into the pipeline as fixed text comes out in clear. So the
+  script prints the names of resources and jobs, never the line with the hit.
+- "No use" counts only when no line says `NOT READ` and a word that must occur, for
+  example `private_key`, gives hits.
+- A variable that `set-pipeline` filled with `-l` or `-v` is stored as its value, so
+  its name does not occur. The search also does not see what a task script fetches
+  itself. Search the variable files and the scripts in the repositories for both.
+
 ### Does a push to branch X trigger a deployment?
 
 Answer it from the pipeline config that is **set**, not from the file in the
